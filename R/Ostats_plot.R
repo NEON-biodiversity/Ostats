@@ -140,7 +140,9 @@ Ostats_plot<-function(plots,
   # Calculate mean value by taxon.
   if (circular) {
     mean_fn <- function(x) {
-      xcirc <- do.call(circular::circular, c(list(x = x), circular_args))
+      args <- c(list(x = x), circular_args)
+      if (!'modulo' %in% names(args)) args[['modulo']] <- '2pi'
+      xcirc <- do.call(circular::circular, args)
       mean(xcirc, na.rm = TRUE)
     }
   } else {
@@ -158,6 +160,16 @@ Ostats_plot<-function(plots,
   names(colorvalues) <- unique(sp)
 
   plot_list <- list()
+
+  # Preserve out-of-bounds values where histogram bins, jitter, or circular means cross x_limits.
+  oob_keep <- function(x, range = c(0, 1)) x
+  scale_x_Ostats <- function(x_limits, keep_oob = FALSE) {
+    if (keep_oob) {
+      ggplot2::scale_x_continuous(name = name_x, limits = x_limits, oob = oob_keep)
+    } else {
+      ggplot2::scale_x_continuous(name = name_x, limits = x_limits)
+    }
+  }
 
   ggplot2::theme_set(
     ggplot2::theme_bw() + ggplot2::theme(panel.grid = ggplot2::element_blank(),
@@ -199,7 +211,7 @@ Ostats_plot<-function(plots,
       ggplot_dist <- ggplot_dist +
         ggplot2::facet_wrap(~ plots, ncol = n_col, scales = scale) +
         ggplot2::scale_fill_manual(values = colorvalues) +
-        ggplot2::scale_x_continuous(name = name_x, limits = x_limits) +
+        scale_x_Ostats(x_limits, keep_oob = discrete) +
         ggplot2::scale_y_continuous(name = name_y, expand = c(0,0)) +
         ggplot2::theme(legend.position = if (!legend | means) 'none' else 'right')
 
@@ -214,7 +226,7 @@ Ostats_plot<-function(plots,
           ggplot2::geom_vline(ggplot2::aes(xintercept = .data[[dimnames(traits)[[2]][i]]], colour = sp, group = sp), alpha = alpha, linewidth = 0.5, key_glyph = 'rect') +
           ggplot2::facet_wrap(~ plots, ncol = n_col, scales = scale) +
           ggplot2::scale_colour_manual(values = colorvalues) +
-          ggplot2::scale_x_continuous(name = name_x, limits = x_limits) +
+          scale_x_Ostats(x_limits) +
           ggplot2::scale_y_continuous(expand = c(0,0)) +
           ggplot2::theme(legend.position = if (!legend) 'none' else 'right')
 
@@ -241,7 +253,7 @@ Ostats_plot<-function(plots,
           ggplot2::geom_polygon(alpha = alpha) +
           ggplot2::facet_wrap(~ plots, ncol = n_col, scales = scale) +
           ggplot2::scale_fill_manual(values = colorvalues) +
-          ggplot2::scale_x_continuous(name = name_x, limits = x_limits) +
+          scale_x_Ostats(x_limits) +
           ggplot2::scale_y_continuous(name = name_y, expand = c(0,0)) +
           ggplot2::coord_polar() +
           ggplot2::theme(legend.position = if (!legend | means) 'none' else 'right')
@@ -252,7 +264,7 @@ Ostats_plot<-function(plots,
             ggplot2::geom_vline(ggplot2::aes(xintercept = .data[[dimnames(traits)[[2]][i]]], colour = sp, group = sp), alpha = alpha, linewidth = 0.5, key_glyph = 'rect') +
             ggplot2::facet_wrap(~ plots, ncol = n_col, scales = scale) +
             ggplot2::scale_colour_manual(values = colorvalues) +
-            ggplot2::scale_x_continuous(name = name_x, limits = x_limits) +
+            scale_x_Ostats(x_limits, keep_oob = TRUE) +
             ggplot2::scale_y_continuous(expand = c(0,0)) +
             ggplot2::coord_polar() +
             ggplot2::theme(legend.position = if (!legend) 'none' else 'right')
@@ -287,7 +299,7 @@ Ostats_plot<-function(plots,
           ggplot2::geom_segment(ggplot2::aes(x = Var1, xend = Var1, y = 0, yend = Freq, group = sp, color = sp), alpha = 1/2, linewidth = 1.2) +
           ggplot2::facet_wrap(~ plots, ncol = n_col, scales = scale) +
           ggplot2::scale_color_manual(values = colorvalues) +
-          ggplot2::scale_x_continuous(name = name_x, limits = x_limits) +
+          scale_x_Ostats(x_limits, keep_oob = TRUE) +
           ggplot2::scale_y_continuous(name = name_y) +
           ggplot2::coord_polar() +
           ggplot2::theme(legend.position = if (!legend | means) 'none' else 'right')
